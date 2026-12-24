@@ -1,0 +1,75 @@
+name: Build
+
+on:
+  push:
+    branches: [main]
+    tags: ['v*']
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: windows-2022
+    steps:
+      - uses: actions/checkout@v7
+      - name: Cache the OBS SDK
+        uses: actions/cache@v6
+        with:
+          path: .sdk
+          key: obs-sdk-${{ hashFiles('scripts/get-obs-sdk.ps1') }}
+      - name: Set up the OBS SDK
+        shell: pwsh
+        run: ./scripts/get-obs-sdk.ps1
+      - name: Build
+        shell: pwsh
+        run: ./scripts/build-windows.ps1
+      - name: Package
+        shell: pwsh
+        run: |
+          $version = (Select-String -Path CMakeLists.txt -Pattern 'VERSION (\d+\.\d+\.\d+)').Matches[0].Groups[1].Value
+          if ($env:GITHUB_REF_TYPE -eq 'tag' -and $env:GITHUB_REF_NAME -ne "v$version") { throw "Tag $env:GITHUB_REF_NAME does not match version $version" }
+          ./scripts/package-windows.ps1 -Version $version
+      - uses: actions/upload-artifact@v7
+        with:
+          name: windows-x64
+          path: dist/*.zip
+          if-no-files-found: error
+
+  load-in-obs:
+    needs: build
+    runs-on: windows-2022
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - obs: 32.1.0
+            sha256: 7c742f250dc1355ca4a7ccfbcd07a1b63f53ea46f4e052bce2426d8d324ee90d
+          - obs: 33.0.3
+            sha256: 18a68c325adbda6f6082d5281021a8d1e35a6432842800618e8690b71925c107
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/download-artifact@v8
+        with:
+          name: windows-x64
+          path: dist
+      - name: Load the plugin in OBS ${{ matrix.obs }}
+        shell: pwsh
+        run: ./scripts/smoke-test.ps1 -PluginZip (Get-Item dist/*.zip).FullName -ObsVersion ${{ matrix.obs }} -ObsSha256 ${{ matrix.sha256 }}
+
+  release:
+    if: github.ref_type == 'tag'
+    needs: load-in-obs
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v8
+        with:
+          name: windows-x64
+          path: dist
+      - name: Create a draft release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh release create "$GITHUB_REF_NAME" dist/*.zip --repo "$GITHUB_REPOSITORY" --title "AntiSnipe OBS Helper ${GITHUB_REF_NAME#v}" --generate-notes --draft
