@@ -20,6 +20,10 @@ if ($commit -ne $ObsCommit) {
   exit 1
 }
 
+# OBS's configure step reads this submodule even with its plugins turned off.
+git -C $obs submodule update --quiet --init --depth 1 deps/libdshowcapture/src
+if ($LASTEXITCODE -ne 0) { exit 1 }
+
 Push-Location $obs
 try {
   cmake --preset windows-x64 -DENABLE_PLUGINS=OFF -DENABLE_FRONTEND=OFF -DENABLE_SCRIPTING=OFF "-DOBS_VERSION_OVERRIDE=$ObsVersion"
