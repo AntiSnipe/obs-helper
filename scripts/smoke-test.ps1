@@ -1,5 +1,5 @@
-# Starts a throwaway portable copy of OBS with the packaged plugin and checks
-# the OBS log to confirm that it loads. It doesn't touch an installed OBS.
+# Runs the packaged installer, starts OBS, and checks the OBS log to confirm that
+# the plugin loads. It changes the real OBS settings, so it only runs in CI.
 param(
   [Parameter(Mandatory)][string]$PluginZip,
   [Parameter(Mandatory)][string]$ObsVersion,
@@ -8,6 +8,7 @@ param(
 )
 
 $ErrorActionPreference = 'Stop'
+if (-not $env:CI) { throw 'This test changes OBS settings, so it only runs in CI.' }
 $work = Join-Path ([IO.Path]::GetTempPath()) "obs-smoke-$ObsVersion-$PID"
 New-Item -ItemType Directory -Force $work | Out-Null
 $zip = Join-Path $work 'obs.zip'
@@ -19,13 +20,16 @@ if ((Get-FileHash $zip -Algorithm SHA256).Hash -ne $ObsSha256) { throw 'OBS down
 Expand-Archive $zip $obs
 Expand-Archive $PluginZip (Join-Path $work 'plugin')
 
-Copy-Item (Join-Path $work 'plugin\plugin\bin\64bit\antisnipe-obs-helper.dll') (Join-Path $obs 'obs-plugins\64bit')
-$config = Join-Path $obs 'config\obs-studio'
-New-Item -ItemType Directory -Force $config | Out-Null
-"[General]`r`nFirstRun=true`r`n" | Set-Content (Join-Path $config 'user.ini')
+& (Join-Path $work 'plugin\install-windows.ps1') -NoElevate -NoPause
 
-$bin = Join-Path $obs 'bin\64bit'
-$process = Start-Process (Join-Path $bin 'obs64.exe') -WorkingDirectory $bin -PassThru -ArgumentList '--portable', '--multi', '--disable-updater', '--disable-shutdown-check', '--disable-missing-files-check'
+$config = Join-Path $env:APPDATA 'obs-studio'
+$userIni = Join-Path $config 'user.ini'
+if ((Get-Content $userIni -Raw) -notmatch '(?m)^EnableCustomServerVodTrack=true\r?$') { throw 'The installer did not update user.ini' }
+(Get-Content $userIni) -replace '^\[General\]$', "[General]`r`nFirstRun=true" | Set-Content $userIni
+
+$exe = Get-ChildItem $obs -Recurse -Filter obs64.exe | Select-Object -First 1
+if (-not $exe) { throw 'obs64.exe was not found in the OBS download' }
+$process = Start-Process $exe.FullName -WorkingDirectory $exe.DirectoryName -PassThru -ArgumentList '--multi', '--disable-updater', '--disable-shutdown-check', '--disable-missing-files-check'
 $text = ''
 try {
   $deadline = (Get-Date).AddSeconds($TimeoutSeconds)

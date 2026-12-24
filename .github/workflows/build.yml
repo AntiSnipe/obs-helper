@@ -38,6 +38,7 @@ jobs:
           if-no-files-found: error
 
   load-in-obs:
+    name: Load in OBS ${{ matrix.obs }}
     needs: build
     runs-on: windows-2022
     strategy:
