@@ -84,7 +84,7 @@ if ([string]::IsNullOrWhiteSpace($W32PthreadsDir) -and -not [string]::IsNullOrWh
 if ([string]::IsNullOrWhiteSpace($ObsCmakeFindersDir) -and -not [string]::IsNullOrWhiteSpace($LibObsDir)) {
   $obsSourceDir = Get-ObsSourceDir $LibObsDir
   $inferred = Join-Path $obsSourceDir "cmake\finders"
-  if (Test-Path (Join-Path $inferred "FindSIMDe.cmake")) {
+  if (Test-Path (Join-Path $inferred "FindUthash.cmake")) {
     $ObsCmakeFindersDir = $inferred
   }
 }
@@ -136,7 +136,7 @@ if ($vs) {
 Check-Path "libobs" $LibObsDir "libobsConfig.cmake" "Run scripts/get-obs-sdk.ps1, or set env:libobs_DIR to the folder containing libobsConfig.cmake."
 Check-Path "obs-frontend-api" $FrontendApiDir "obs-frontend-apiConfig.cmake" "Run scripts/get-obs-sdk.ps1, or set env:obs_frontend_api_DIR to the folder containing obs-frontend-apiConfig.cmake."
 Check-Path "w32-pthreads" $W32PthreadsDir "w32-pthreadsConfig.cmake" "Set env:w32_pthreads_DIR to the folder containing w32-pthreadsConfig.cmake. For a local OBS build this is usually build_x64\deps\w32-pthreads."
-Check-Path "OBS CMake finders" $ObsCmakeFindersDir "FindSIMDe.cmake" "Set env:OBS_CMAKE_FINDERS_DIR to the OBS source cmake\finders folder."
+Check-Path "OBS CMake finders" $ObsCmakeFindersDir "FindUthash.cmake" "Set env:OBS_CMAKE_FINDERS_DIR to the OBS source cmake\finders folder."
 Check-Path "OBS deps prefix" $ObsDepsPrefix "include\simde\simde-common.h" "Set env:OBS_DEPS_PREFIX to the extracted obs-deps x64 folder under obs-studio\.deps."
 Check-Path "OBS Qt prefix" $ObsQtPrefix "lib\cmake\Qt6\Qt6Config.cmake" "Set env:OBS_QT_PREFIX to the extracted obs-deps-qt6 x64 folder under obs-studio\.deps."
 

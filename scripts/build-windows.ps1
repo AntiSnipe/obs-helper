@@ -48,7 +48,7 @@ if ([string]::IsNullOrWhiteSpace($W32PthreadsDir) -and -not [string]::IsNullOrWh
 if ([string]::IsNullOrWhiteSpace($ObsCmakeFindersDir) -and -not [string]::IsNullOrWhiteSpace($LibObsDir)) {
   $obsSourceDir = Get-ObsSourceDir $LibObsDir
   $inferred = Join-Path $obsSourceDir "cmake\finders"
-  if (Test-Path (Join-Path $inferred "FindSIMDe.cmake")) {
+  if (Test-Path (Join-Path $inferred "FindUthash.cmake")) {
     $ObsCmakeFindersDir = $inferred
   }
 }
