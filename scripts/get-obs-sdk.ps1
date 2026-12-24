@@ -21,7 +21,7 @@ if ($commit -ne $ObsCommit) {
 }
 
 # OBS's configure step reads this submodule even with its plugins turned off.
-git -C $obs submodule update --quiet --init --depth 1 deps/libdshowcapture/src
+git -C $obs submodule update --quiet --init --recursive --depth 1 deps/libdshowcapture/src
 if ($LASTEXITCODE -ne 0) { exit 1 }
 
 Push-Location $obs
